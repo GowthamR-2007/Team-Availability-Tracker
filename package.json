@@ -1,6 +1,6 @@
 
 {
-  "name": "team-availability-taker",
+  "name": "team-availability-tracker",
   "version": "1.0.0",
   "description": "Team Availability Tracker - Manage team members availability",
   "main": "backend/server.js",
