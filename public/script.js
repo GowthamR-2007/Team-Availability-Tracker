@@ -1,5 +1,5 @@
 
-const API_URL = "http://localhost:5000/members";
+const API_URL = "/members";
 
 const memberContainer = document.getElementById("memberContainer");
 
@@ -17,27 +17,31 @@ async function loadMembers() {
         const response = await fetch(API_URL);
 
         if (!response.ok) {
-            throw new Error("Unable to load team members");
+            throw new Error(`Unable to load members: ${response.status}`);
         }
 
-        members = await response.json();
+        const data = await response.json();
 
+        if (!Array.isArray(data)) {
+            throw new Error("Invalid members data received");
+        }
+
+        members = data;
         renderMembers();
 
     } catch (error) {
         memberContainer.innerHTML =
             `<p class="error-message">Failed to load members. Please refresh.</p>`;
-        console.error(error);
+
+        console.error("Load Members Error:", error);
     }
 }
 
 // Display member cards
 function renderMembers() {
-
     memberContainer.innerHTML = "";
 
     members.forEach(member => {
-
         const card = document.createElement("div");
 
         card.className = `member-card ${
@@ -50,7 +54,6 @@ function renderMembers() {
             <p class="role">${escapeHTML(member.role)}</p>
 
             <div class="member-footer">
-
                 <span class="status">
                     ${member.available ? "Available" : "Unavailable"}
                 </span>
@@ -63,7 +66,6 @@ function renderMembers() {
                     >
                     <span class="slider"></span>
                 </label>
-
             </div>
         `;
 
@@ -81,7 +83,7 @@ function renderMembers() {
 
 // Safely display text
 function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, char => ({
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
@@ -92,13 +94,12 @@ function escapeHTML(value) {
 
 // Update availability in MongoDB
 async function updateAvailability(id, newStatus, toggle) {
-
     const previousStatus = !newStatus;
 
     toggle.disabled = true;
 
     try {
-        const response = await fetch(`${API_URL}/${id}`, {
+        const response = await fetch(`${API_URL}/${encodeURIComponent(id)}`, {
             method: "PATCH",
             headers: {
                 "Content-Type": "application/json"
@@ -109,7 +110,7 @@ async function updateAvailability(id, newStatus, toggle) {
         });
 
         if (!response.ok) {
-            throw new Error("Failed to update availability");
+            throw new Error(`Failed to update availability: ${response.status}`);
         }
 
         const updatedMember = await response.json();
@@ -121,12 +122,11 @@ async function updateAvailability(id, newStatus, toggle) {
         renderMembers();
 
     } catch (error) {
-
         toggle.checked = previousStatus;
 
         alert("Update failed! Please try again.");
 
-        console.error(error);
+        console.error("Update Availability Error:", error);
 
     } finally {
         toggle.disabled = false;
@@ -135,7 +135,6 @@ async function updateAvailability(id, newStatus, toggle) {
 
 // Update dashboard counts
 function updateCounts() {
-
     const total = members.length;
 
     const available = members.filter(
